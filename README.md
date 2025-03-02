@@ -39,7 +39,7 @@ python run.py --dim $DIM --epoch $EPOCH --device $DEVICE \
     --figure_path $FIGURE_PATH --eval_type EVAL_TYPE
 ```
 
-Notably, the evaluation metrics allowed are loglikelihood for the torus and C2ST for SO(n) and U(n). Additionally, note that for the unitary group set the data type to *torch.complex64*. The trained model can either be a simple MLP or a ResNet model for better learning. In the training and evaluation scripts, replace the *$MANIFOLD* field with one of *torus, special_orthogonal, or unitary* and the *$DIM$ field with the appropriate dimensions (*d* for d-dimsional torus and *n* for *SO(n)* and *U(n)*) for reproducing the experiments. 
+Notably, the evaluation metrics allowed are loglikelihood for the torus and C2ST for SO(n) and U(n). Additionally, note that for the unitary group set the data type to *torch.complex64*. The trained model can either be a simple MLP or a ResNet model for better learning. In the training and evaluation scripts, replace the *$MANIFOLD* field with one of *torus, special_orthogonal, or unitary* and the *$DIM$* field with the appropriate dimensions (*d* for d-dimsional torus and *n* for *SO(n)* and *U(n)*) for reproducing the experiments. 
 * For the result in Table 2, train with the script with *--manifold torus --model_type MLP*
     > For evaluation, set *--eval_type log_likelihood*
 * For the result in Figure 1, run the script with *--manifold unitary --model ResNet --data_type torch.float32*
