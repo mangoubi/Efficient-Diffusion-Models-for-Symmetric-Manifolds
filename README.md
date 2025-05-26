@@ -1,4 +1,4 @@
-# Implementation for the paper "Efficient DIffusion Models for Symmetric Manifolds"
+# Implementation for the paper "Efficient Diffusion Models for Symmetric Manifolds"
 
 ## Installation
 Run the following commands to create the virtual environment for running this code:
@@ -9,7 +9,7 @@ pip installl -r requirements.txt
 ```
 
 ## Training: example usage
-See the *examples* folder for an example of how to generate data, train the model, and evaluating the generated samples. Pseudo command examples are shown below. For the specifics of each argument please see the relevant files, namely *run.py* and *generate_data.py*.
+See the *examples* folder for an example of how to generate data, train the model, and evaluate the generated samples. Pseudo command examples are shown below. For the specifics of each argument please see the relevant files, namely *run.py* and *generate_data.py*.
 
 ### Generating data
 ```
@@ -17,7 +17,7 @@ python generate_data.py --dim $DIM --num_samples $NUM_SAMPLES --seed $SEED \
     --data_path $DATA_PATH --manifold $MANIFOLD --distribution $DISTRIBUTION
 ```
 
-### Model Traing
+### Model Training
 ```
 python run.py --dim $DIM --epoch $EPOCH --device $DEVICE \
     --hidden_dim $HIDDEN_DIM --num_layers $NUM_LAYERS --lr 5e-4 --act $ACT \
@@ -39,7 +39,7 @@ python run.py --dim $DIM --epoch $EPOCH --device $DEVICE \
     --figure_path $FIGURE_PATH --eval_type EVAL_TYPE
 ```
 
-Notably, the evaluation metrics allowed are loglikelihood for the torus and C2ST for SO(n) and U(n). Additionally, note that for the unitary group set the data type to *torch.complex64*. The trained model can either be a simple MLP or a ResNet model for better learning. In the training and evaluation scripts, replace the *$MANIFOLD* field with one of *torus, special_orthogonal, or unitary* and the *$DIM$* field with the appropriate dimensions (*d* for d-dimsional torus and *n* for *SO(n)* and *U(n)*) for reproducing the experiments. 
+Notably, the evaluation metrics allowed are loglikelihood for the torus and C2ST for SO(n) and U(n). Additionally, note that for the unitary group set the data type to *torch.complex64*. The trained model can either be a simple MLP or a ResNet model for better learning. In the training and evaluation scripts, replace the *$MANIFOLD* field with one of *torus, special_orthogonal, or unitary* and the *$DIM$* field with the appropriate dimensions (*d* for d-dimensional torus and *n* for *SO(n)* and *U(n)*) for reproducing the experiments. 
 * For the result in Table 2, train with the script with *--manifold torus --model_type MLP*
     > For evaluation, set *--eval_type log_likelihood*
 * For the result in Figure 1, run the script with *--manifold unitary --model ResNet --data_type torch.float32*
@@ -60,10 +60,9 @@ Create a folder of your choosing to place the results of the training and evalua
 
 ## Synthetic Data Generation
 For the torus and special orthogonal group, a wrapped Gaussian distribution is generated:
-*  Given a $d$-dimensional Riemmanian manifold $\mathcal{M}$, a number of mixture components $k \in \mathbb{N}$, points $m_1,\cdots, m_k \in \mathcal{M}$ and covariance matrices $C_1,\cdots, C_k \in \mathbb{R}^{d \times d}$, we say that a random variable is distributed according to a wrapped Gaussian distribution with means  $m_1,\cdots, m_k$ and covariances $C_1,\cdots, C_k$ (with equal weights on each component) if its distribution is equal to that of a random variable $X$ sampled as follows:
+*  Given a $d$-dimensional Riemannian manifold $\mathcal{M}$, a number of mixture components $k \in \mathbb{N}$, points $m_1,\cdots, m_k \in \mathcal{M}$ and covariance matrices $C_1,\cdots, C_k \in \mathbb{R}^{d \times d}$, we say that a random variable is distributed according to a wrapped Gaussian distribution with means  $m_1,\cdots, m_k$ and covariances $C_1,\cdots, C_k$ (with equal weights on each component) if its distribution is equal to that of a random variable $X$ sampled as follows:
     > Sample an index $i$ at random from $\{1,\cdots, k\}$.
     > Sample $Z \sim N(0, C_i)$
     > Set $X = \exp_{m_i}(Z)$, where $\exp_{x}(\cdot)$ denotes the exponential map at any point $x \in \mathcal{M}$.
 
-For the unitary, the generated dataset models the Hamiltonian of a quantum oscillator
-* $\mathrm{U}(n)$ matrix are of the form $e^{itH}$, where $t = 1$ is time, $H = \Delta_h - V_h$ is the discretized Hamiltonian for quantum oscillator. $V_h$ comes from the random potential function $V(x) = \frac{1}{2} \omega^2 \| x - x_0 \|^2$. $\omega \sim \mathcal{U}(\text{angular min}, \text{angular max})$, $x_0 \sim \mathcal{N}(\textbf{mean}, \textbf{var}^2)$
+For the unitary group $\mathrm{U}(n)$, the dataset consists of time-evolution operators $e^{itH}$ of quantum Harmonic oscillators, where the time $t$ is set to $t = 1$, and $H = \Delta_h - V_h$ is the discretized Hamiltonian for the quantum oscillator. $V_h$ is the potential function $V(x) = \frac{1}{2} \omega^2 \| x - x_0 \|^2$ with randomly chosen parameters $\omega \sim \mathcal{U}(\text{angular min}, \text{angular max})$, $x_0 \sim \mathcal{N}(\textbf{mean}, \textbf{var}^2)$.
