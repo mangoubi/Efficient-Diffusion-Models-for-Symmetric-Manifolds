@@ -1,7 +1,7 @@
 # Implementation for the paper "Efficient DIffusion Models for Symmetric Manifolds"
 
 ## Installation
-Run the following commands to create the virtual environemnt for running this code:
+Run the following commands to create the virtual environment for running this code:
 ```
 python3.10 -m venv symm_diff
 source symm_diff/bin/activate
