@@ -5,7 +5,7 @@ Run the following commands to create the virtual environment for running this co
 ```
 python3.10 -m venv symm_diff
 source symm_diff/bin/activate
-pip installl -r requirements.txt
+pip install -r requirements.txt
 ```
 
 ## Training: example usage
@@ -20,22 +20,22 @@ python generate_data.py --dim $DIM --num_samples $NUM_SAMPLES --seed $SEED \
 ### Model Training
 ```
 python run.py --dim $DIM --epoch $EPOCH --device $DEVICE \
-    --hidden_dim $HIDDEN_DIM --num_layers $NUM_LAYERS --lr 5e-4 --act $ACT \
-    --batch_size $BATCH_SIZE --seed $SEED --beta_s 0.1\
-    --beta_f 0.3 --mode train --model_directory $MODEL_DIRECTORY \
+    --hidden_dim $HIDDEN_DIM --num_layers $NUM_LAYERS --lr $LR --act $ACT \
+    --batch_size $BATCH_SIZE --seed $SEED --beta_s $BETA_S \
+    --beta_f $BETA_F --mode train --model_directory $MODEL_DIRECTORY \
     --data_path $DATA_PATH --manifold $MANIFOLD --model_type $MODEL_TYPE\
-    --data_type torch.float32 --ckpt_directory $CKPT_DIRECTORY\
+    --data_type $DATA_TYPE --ckpt_directory $CKPT_DIRECTORY\
     --figure_path $FIGURE_PATH
 ```
 
 ### Evaluation
 ```
 python run.py --dim $DIM --epoch $EPOCH --device $DEVICE \
-    --hidden_dim $HIDDEN_DIM --num_layers $NUM_LAYERS --lr 5e-4 --act $ACT \
-    --batch_size $BATCH_SIZE --seed $SEED --beta_s 0.1\
-    --beta_f 0.3 --mode eval --model_directory $MODEL_DIRECTORY \
+    --hidden_dim $HIDDEN_DIM --num_layers $NUM_LAYERS --lr $LR --act $ACT \
+    --batch_size $BATCH_SIZE --seed $SEED --beta_s $BETA_S\
+    --beta_f $BETA_F --mode eval --model_directory $MODEL_DIRECTORY \
     --data_path $DATA_PATH --manifold $MANIFOLD --model_type $MODEL_TYPE\
-    --data_type torch.float32 --ckpt_directory $CKPT_DIRECTORY\
+    --data_type $DATA_TYPE --ckpt_directory $CKPT_DIRECTORY\
     --figure_path $FIGURE_PATH --eval_type EVAL_TYPE
 ```
 

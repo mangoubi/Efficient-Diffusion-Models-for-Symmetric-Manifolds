@@ -28,7 +28,7 @@ class BinaryClassifier(nn.Module):
     """
     A binary classification model using a feedforward neural network.
     """
-    def __init__(self, input_size, manifold):
+    def __init__(self, input_size, manifold, device):
         super(BinaryClassifier, self).__init__()
         if manifold.name == 'Special Orthogonal':
             input_size = input_size ** 2
@@ -45,6 +45,7 @@ class BinaryClassifier(nn.Module):
             nn.Sigmoid() 
         )
         self.dim = input_size
+        self.device=device
 
     def forward(self, x):
         if x.dtype == torch.complex64:

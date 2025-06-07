@@ -22,12 +22,12 @@ def plot_samples(manifold, target, sample):
             return plot_tn(target, sample)
     if manifold.name == 'Special Orthogonal':
         #plots Euler angles for SO(3)
-        if sample.shape[-1] == 3:
-            sampled_arr = sample.detach().numpy()
-            sample = np.array([rotation_matrix_to_euler_angles(R) for R in sampled_arr])
-            target_arr = target.detach().numpy()
-            target = np.array([rotation_matrix_to_euler_angles(R) for R in target_arr])
-            return plot_so3(target, sample)
+        # if sample.shape[-1] == 3:
+        #     sampled_arr = sample.detach().cpu().numpy()
+        #     sample = np.array([rotation_matrix_to_euler_angles(R) for R in sampled_arr])
+        #     target_arr = target.detach().cpu().numpy()
+        #     target = np.array([rotation_matrix_to_euler_angles(R) for R in target_arr])
+        #     return plot_so3(target, sample)
         return plot_son(target, sample)
     else:
         return plot_Un(target, sample)

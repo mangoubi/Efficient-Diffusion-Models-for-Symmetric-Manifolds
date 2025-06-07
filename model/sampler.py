@@ -56,66 +56,41 @@ class Sampler(object):
     
     def sample_orthogonal(self, num_samples, num_time, dims):
         """
-        Samples points from the Special Orthogonal group (SO(n)).
+        Samples points from the Unitary group (U(n)).
 
         Args:
             num_samples (int): Number of samples to generate.
             num_time (int): Number of sample steps.
-            dims (int): n for SO(n)
+            dims (int): n for (n)
+
         Returns:
-            torch.Tensor: Sampled points on the SO(n) manifold.
+            torch.Tensor: Sampled points on the U(n) manifold.
         """
         def diff_compute(gamma, U, B):
-            batch, n, n = U.shape
             A = torch.zeros_like(B)
-            for i in range(n):
+            for i in range(3):
                 col_sum = torch.zeros_like(U[:, :, i])
-                for j in range(n):
+                for j in range(3):
                     if j != i:
-                        col_sum += (B[:, i, j] / (gamma[:, i, j])).unsqueeze(-1) * U[:, :, j]
+                        col_sum = col_sum + (B[:, i, j] / (gamma[:, i, j])).unsqueeze(-1) * U[:, :, j]
                 A[:, :, i] = col_sum
             return A
-        # xe_t = self.manifold.sym_noise(num_samples, dims, device=self.device, dtype=torch.float32)
-        xe_t = torch.triu(torch.randn(num_samples, dims, dims)).to(self.device)
-        xe_torus = torch.randn(num_samples, dims).to(self.device)
-        x_torus_t = self.torus.phi(xe_torus)
-        # xe_t = torch.randn(num_samples, dims, dims)
-        # xe_t = xe_t.mT + xe_t
-        gamma, x_t, sign = self.manifold.phi(xe_t)
-        # x_t = x_t.mT
+        xe_t = torch.randn(num_samples, dims, dims, dtype=torch.float32, device=self.device)
+        # xe_t = self.manifold.sym_noise(num_samples, dims, self.device, dtype=torch.float32)
+        gamma, x_t,_ = self.manifold.phi(xe_t)
         time_pts = torch.linspace(0, 1, num_time, device=xe_t.device)
         for i in tqdm(range(num_time - 1), total=num_time, desc="Sampling"):
-            # dW = self.manifold.sym_noise(num_samples, dims, device=self.device, dtype=torch.float32)
-            dW = torch.randn(num_samples, dims, dims).triu()
-            dW = dW + dW.mT
-
-            dW_torus = torch.randn(num_samples, dims)
-
+            dW = self.manifold.sym_noise(num_samples, dims, self.device, dtype=torch.float32)
+            # dW = torch.randn(num_samples, dims, dims, dtype=torch.float32, device=self.device)
             t = time_pts[i]
             dt = time_pts[i + 1] - t
-
-            drift, drift_torus = self.model_drift(x_t, t.expand(xe_t.shape[0], 1), x_torus_t)
-            drift = drift.detach()
-            drift_torus = drift_torus.detach()
-
+            drift = self.model_drift(x_t, t.expand(xe_t.shape[0], 1)).detach()
             gamma = self.model_diff(x_t, t.expand(xe_t.shape[0], 1)).detach()
             diff = diff_compute(gamma, x_t, dW)
-            x_h = self.manifold.proju(x_t, drift * dt)
-            x_h = x_h + self.manifold.proju(x_t, diff) * (dt).sqrt() * self.beta_scheduler.step(1 - t).sqrt() 
+            x_h = drift * dt
+            x_h = x_h + self.manifold.proju(x_t, diff) * (torch.abs(dt).sqrt()) * self.beta_scheduler.step(1 - t).sqrt()
             x_t = self.manifold.exp(x_t, x_h)
             x_t = self.manifold.projx(x_t)
-            # x_t = x_t * x_t.det().unsqueeze(-1).unsqueeze(-1)
-
-            x_h_torus = drift_torus * dt
-            x_h_torus = x_h_torus + dW_torus * (dt).sqrt() * self.beta_scheduler.step(1 - t).sqrt()
-            x_torus_t = self.torus.exp(x_torus_t, x_h_torus)
-
-        x_t_sign = torch.sign(x_t[..., :, 0:1]).squeeze(1)
-        x_phase = torch.cos(x_torus_t)
-        x_phase = (x_phase >= 0).float() * 2 - 1
-        x_t = x_t * (x_t_sign * x_phase.unsqueeze(-1))
-        x_t_sign = torch.sign(x_t[..., :, 0:1]).squeeze(1)
-        # print((x_t_sign - x_phase.unsqueeze(-1)).abs().max())
         return x_t
     
     def sample_unitary(self, num_samples, num_time, dims):
@@ -145,7 +120,6 @@ class Sampler(object):
         xe_t = torch.view_as_real(xe_t)
         gamma, x_t, = self.manifold.phi(xe_t)
         time_pts = torch.linspace(0, 1, num_time, device=xe_t.device)
-        beta = lambda t: 0.01 + (1.0 - 0.01) * t
         for i in tqdm(range(num_time - 1), total=num_time, desc="Sampling"):
             dW = self.manifold.sym_noise(num_samples, dims, self.device, dtype=torch.complex64)
             t = time_pts[i]
@@ -154,7 +128,7 @@ class Sampler(object):
             gamma = self.model_diff(x_t, t.expand(xe_t.shape[0], 1)).detach()
             diff = diff_compute(gamma, x_t, dW)
             x_h = drift * dt
-            x_h = x_h + self.manifold.proju(x_t, diff) * (torch.abs(dt).sqrt()) * beta(1 - t).sqrt()
+            x_h = x_h + self.manifold.proju(x_t, diff) * (torch.abs(dt).sqrt()) * self.beta_scheduler.step(1 - t)(1 - t).sqrt()
             x_t = self.manifold.exp(x_t, x_h)
             x_t = self.manifold.projx(x_t)
         return x_t

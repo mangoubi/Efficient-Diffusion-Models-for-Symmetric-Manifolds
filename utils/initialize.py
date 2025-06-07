@@ -6,7 +6,7 @@ def load_model_optimizer(args, manifold, device):
     '''
     Loads the drift and diffusion model with the approriate parameters and optimizers
     '''
-    model_drift = Network(args.num_layers, args.dim , args.hidden_dim, args.dim, args.act, manifold, args.model_type, output_type='tangent')
+    model_drift = Network(args.num_layers, args.dim , args.hidden_dim, args.dim, args.act, manifold, args.model_type, output_type='other')
     model_drift = model_drift.to(device)
     optimizer_drift = torch.optim.Adam(filter(lambda p: p.requires_grad, model_drift.parameters()), lr=args.lr,
                                     weight_decay=0.0)

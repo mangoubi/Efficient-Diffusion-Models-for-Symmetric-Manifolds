@@ -5,8 +5,6 @@ from manifold import Torus, SOn
 from utils.initialize import create_dir
 from utils.math_utils import matrix_diag
 
-import abc
-
 '''
 Data generation for each of the 3 manifolds (torus, special orthogonal group, unitary group) For more details on how each ditrsibution are defined, please see the ReadMe file.
 '''
@@ -17,7 +15,7 @@ def generate_data(args):
     """
     if args.manifold == 'torus':
         generate_gaussian_torus(args)
-    if args.manifold == 'special_orthogonal':
+    elif args.manifold == 'special_orthogonal':
         generate_gaussian_orthogonal(args)
     elif args.manifold == 'unitary':
         generate_electron(args)
@@ -56,7 +54,7 @@ def generate_gaussian_orthogonal(args):
         tan_mean_1 = torch.zeros(dim) # mean on SO(n), given on the tangent space of identity
         tan_mean_1[-1] = torch.pi/2
         tan_mean_2 = torch.zeros(dim)
-        tan_mean_2[-1] = torch.pi/2
+        tan_mean_2[-1] = -torch.pi/2
     else:
         tan_mean_1 = torch.randn(dim)
         tan_mean_2 = torch.randn(dim)

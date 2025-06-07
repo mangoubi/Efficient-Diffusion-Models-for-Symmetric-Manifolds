@@ -3,6 +3,14 @@ import torch.nn as nn
 from utils.math_utils import SiLU, timestep_embedding
 import numpy as np
 
+class Sin_Act(torch.nn.Module):
+    # Sin activation function
+	def __init__(self):
+		super(Sin_Act, self).__init__()
+
+	def forward(self, x):
+		return torch.sin(x)
+
 class ResNet(nn.Module):
     """
     A residual neural network (ResNet) architecture with time embeddings. Computes both manifold and time embeddings, then propogates through grouped norm.
@@ -24,16 +32,16 @@ class ResNet(nn.Module):
         hid = hidden_dim
         self.t_module = nn.Sequential(
             nn.Linear(self.time_embed_dim, hid),
-            SiLU(),
+            Sin_Act(),
             nn.Linear(hid, hid),
         )
         self.x_module = FCnet(data_dim=input_dim, hidden_dim=hidden_dim, num_res_blocks=num_res_blocks)
         self.norm = nn.GroupNorm(32, hid)
         self.out_module = nn.Sequential(
             nn.Linear(hid, hid),
-            SiLU(),
+            Sin_Act(),
             nn.Linear(hid, hid),
-            SiLU(),
+            Sin_Act(),
             nn.Linear(hid, output_dim),)
 
     def forward(self, x, t):

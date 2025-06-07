@@ -25,6 +25,8 @@ def wrapped_gaussian_log_prob(theta, mu, sigma, K=10):
     exponents = -0.5 * ((delta - mu) ** 2) / (sigma ** 2)
     log_sum_exp = torch.logsumexp(exponents, dim=1)
     log_const = -0.5 * np.log(2 * np.pi) - torch.log(sigma.squeeze())
+    print(log_const)
+    print(log_sum_exp)
     log_probs = log_const + log_sum_exp 
     return log_probs
 
@@ -60,9 +62,9 @@ def loglikelihood(sample, mu=None, sigma=None, mul=2):
     Cmputes the loglikelihood for wrapped Gaussian distribution on the Torus
     '''
     if mu is None:
-        mu = torch.zeros(mul)
+        mu = torch.zeros(mul, dtype=sample.dtype, device=sample.device)
     if sigma is None:
-        sigma = (0.2 * torch.ones(mul)).sqrt()
+        sigma = (0.2 * torch.ones(mul, dtype=sample.dtype, device=sample.device)).sqrt()
     llh = iterate_over_manifolds(wrapped_gaussian_log_prob, \
                 {"theta": sample, "mu":  mu.broadcast_to(sample.shape), "sigma":sigma.broadcast_to(sample.shape)}, mul=mul)
     return llh.reshape(-1, llh.shape[0]).mean()
@@ -78,6 +80,7 @@ def train_model(model, train_loader, criterion, optimizer, num_epochs):
         correct = 0
         total = 0
         for data, labels in train_loader:
+            data = data.to(model.device)
             optimizer.zero_grad()
             outputs = model(data).squeeze()
             loss = criterion(outputs, labels)
@@ -134,7 +137,8 @@ def C2ST(target, sample, manifold):
     train_loader = DataLoader(train_dataset, batch_size=512, shuffle=True)
     test_loader = DataLoader(test_dataset, batch_size=512, shuffle=False)
     input_size = sample.shape[-1]
-    model = BinaryClassifier(input_size, manifold)
+    model = BinaryClassifier(input_size, manifold, sample.device)
+    model.to(device=sample.device)
     for layer in model.modules():
         if isinstance(layer, nn.Linear):
             nn.init.xavier_uniform_(layer.weight)

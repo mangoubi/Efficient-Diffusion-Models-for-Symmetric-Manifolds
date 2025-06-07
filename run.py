@@ -49,7 +49,8 @@ class Trainer(object):
         Trains the drift and diffusion models 
         '''
         t_start = time.time()
-        for epoch in tqdm(range(self.args.epoch), total=self.args.epoch, desc="Training Model"):
+        progress_bar = tqdm(range(self.args.epoch), total=self.args.epoch,  desc="Training Model", unit="epoch")
+        for epoch in range(self.args.epoch):
             self.train_drift = []
             self.model_drift.train()
 
@@ -73,15 +74,25 @@ class Trainer(object):
                     self.opt_diff.step() 
                     self.train_diff.append(loss_diff.item())
 
-            if (epoch + 1) % 300 == 0 or epoch == 0:
-                mean_train_drift = np.mean(self.train_drift)
-                if self.model_diff:
-                    mean_train_diff = np.mean(self.train_diff)
-                    print((f'{epoch+1:03d} | {time.time()-t_start:.4f}s | train drift: {mean_train_drift:.4f} | train diff: {mean_train_diff:.4f} |'))
-                else:
-                    print((f'{epoch+1:03d} | {time.time()-t_start:.4f}s | train drift: {mean_train_drift:.4f} | Not Training Diffusion Term'))
+            mean_train_drift = np.mean(self.train_drift)
+            if self.model_diff:
+                mean_train_diff = np.mean(self.train_diff)
+                progress_bar.set_postfix({
+                    "Epoch": f"{epoch+1}",
+                    "time": f"{time.time()-t_start:.4f}s",
+                    "drift loss:": f"{mean_train_drift:.4f}",
+                    "diffussion loss": f"{mean_train_diff:.4f}",
+                })
+            else:
+                progress_bar.set_postfix({
+                    "Epoch": f"{epoch+1}",
+                    "time": f"{time.time()-t_start:.4f}s",
+                    "drift loss:": f"{mean_train_drift:.4f}",
+                })
 
-            if (epoch + 1) % 500 == 0 or epoch == 0:
+            progress_bar.update(1)
+
+            if (epoch + 1) % 100 == 0 or epoch == 0:
                 if self.args.ckpt_directory:
                     create_dir(self.args.ckpt_directory)
                     checkpoint_path_drift = '{}drift_model_{}.pt'.format(self.args.ckpt_directory, epoch + 1)
@@ -95,7 +106,7 @@ class Trainer(object):
                         self.model_drift.eval()
                         if self.model_diff:
                             self.model_diff.eval()
-                        samples = self.sampler.sample(10000, 100, args.dim)
+                        samples = self.sampler.sample(len(self.train_loader) * args.batch_size, 100, args.dim)
                         figure_path = '{}{}.png'.format(self.args.figure_path, epoch + 1)
                         plt = plot_samples(self.manifold, self.target, samples) if self.target is not None \
                             else plot_samples(samples, samples)
@@ -138,16 +149,16 @@ def run(args):
     if args.mode == 'train':
         trainer.train()
     elif args.mode == 'eval':
-        drift_path = '{}drift_model_350.pt'.format(args.model_directory)
+        drift_path = '{}drift_model_500.pt'.format(args.model_directory)
         if args.manifold == 'unitary' or args.manifold == 'special_orthogonal':
-            diff_path = '{}diff_model_350.pt'.format(args.model_directory)
+            diff_path = '{}diff_model_500.pt'.format(args.model_directory)
         else:
             diff_path = None
         trainer.model_drift.load_state_dict(torch.load(drift_path, weights_only=True, map_location=torch.device(args.device)))
         if diff_path:
             trainer.model_diff.load_state_dict(torch.load(diff_path, weights_only=True, map_location=torch.device(args.device)))
         
-        samples = trainer.sampler.sample(10000, 100, args.dim)
+        samples = trainer.sampler.sample(len(train_loader) * args.batch_size, 100, args.dim)
         if args.eval_type == 'log_likelihood':
             llh = loglikelihood(samples, mul=args.dim)
             print('loglikehood is : {}'.format(llh))

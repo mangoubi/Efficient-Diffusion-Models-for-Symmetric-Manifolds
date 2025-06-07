@@ -128,14 +128,12 @@ class SOn:
         U, _, Vh = torch.linalg.svd(x, full_matrices=False)
         return U @ Vh
     @classmethod
-    def psi(cls, U, sign):
+    def psi(cls, U):
         """
         Computes the psi function on SO(n).
 
         Args:
             U (torch.Tensor): Input matrix.
-            sign (torch.Tensor): Sign tensor to maintain orientation.
-
         Returns:
             torch.Tensor: Result of the psi transformation.
         """
@@ -154,7 +152,6 @@ class SOn:
     @classmethod
     def phi(cls, X):
         A = X + X.mT   
-        # A = X          
         eigvals, eigvecs = torch.linalg.eigh(A) 
         #ensure ordering of eigvenctors are correct
         sorted_indices = torch.argsort(eigvals, dim=-1, descending=True)
@@ -163,9 +160,7 @@ class SOn:
         #ensures sign
         signs = torch.sign(eigvecs[..., 0:1, :])
         eigvecs = eigvecs.mT
-        # eigvecs = eigvecs * signs.squeeze(1).unsqueeze(-1)
-        #ensures rotational
-        # eigvecs = eigvecs * eigvecs.det().unsqueeze(-1).unsqueeze(-1)
+        eigvecs = eigvecs * signs.squeeze(1).unsqueeze(-1)
         return (eigvals, eigvecs, signs)
     
     @classmethod
@@ -205,63 +200,53 @@ class SOn:
     @classmethod
     def loss(cls, x, model_drift, model_diff, beta_scheduler=None):
         """
-        Computes the loss for training models on the SO(n) manifold
+        Computes the loss function for training models on the unitary group.
 
         Args:
             x (torch.Tensor): Input data.
-            model_drift (callable): Model to predict drift.
-            model_diff (callable): Model to predict diffusion.
+            model_drift (callable): Model predicting drift.
+            model_diff (callable): Model predicting diffusion.
             beta_scheduler (optional): Scheduler for beta scaling.
 
         Returns:
             tuple: (drift loss, diffusion loss)
         """
         batch_size, n, n = x.shape
-        t = torch.rand((x.shape[0], 1, 1), dtype=x.dtype, device=x.device).clamp(1e-4, 1 - 1e-4)
+        t = torch.rand((x.shape[0], 1, 1), device=x.device).clamp(1e-4, 1 - 1e-4)
         if beta_scheduler:
             int_beta_r = beta_scheduler.integrate(1 - t)
         else:
             int_beta_r = 1 - t
-        x_signs = torch.sign(x[..., :, 0:1]).squeeze(1)
+
         beta_t = beta_scheduler.step(1 - t)
-        xe = cls.psi(x, x_signs)
+        xe = cls.psi(x)
         # xe = xe + xe.mT
         mu_t = (xe) * (torch.exp(-0.5 * (int_beta_r)))
         var_t = -torch.expm1(-(int_beta_r))
-        # G = cls.sym_noise(batch_size, n, x.device, x.dtype)
-        G = torch.triu(torch.rand_like(xe))
-        # G = torch.rand_like(xe)
-        xe_t = (G * var_t ** 0.5 + mu_t)
-        gamma, x_t, sign = cls.phi(xe_t)
-
-        x_torus = torch.angle(x_signs.squeeze(-1))
-        torus_drift, x_torus_t = Torus().loss(x_torus, model_drift, None, beta_scheduler=beta_scheduler, sample_phase=True)
-
-        f_x_t, f_torus_t  = model_drift(x_t, t.squeeze(-1), x_torus_t)
-        g_x_t = model_diff(x_t, t.squeeze(-1))
+        # G = cls.sym_noise(batch_size, n, xe.device, xe.dtype)
+        G = torch.randn_like(xe)
+        xe_t = G * var_t ** 0.5 + mu_t
+        gamma, x_t, _ = cls.phi(xe_t)
+        
         grad_log_p = -(xe_t - mu_t) / var_t
         drift_target = 0.5 * beta_t * xe_t + 2 * beta_t * grad_log_p
         with torch.enable_grad():
-            xe_t.requires_grad_(True)
+            xe_t.requires_grad_(True)         
             projection = lambda X: cls.phi(X)[1]
             jac_fn = get_exact_jac_fn(projection)
             grad = jac_fn(xe_t).squeeze(1)
         grad = grad.detach()
-        # grad = self.manifold.grad_phi(gamma, x_t.mT, xe_t)
-        # grad = torch.triu(grad)
-        # xe_t.requires_grad_(False)
-        xe_t = xe_t.detach()
+        xe_t = xe_t.requires_grad_(False)    
         #compute drift term loss
-        drift_target = cls.proju(x_t, mul(drift_target, grad))
-        drift_loss = torch.mean(var_t * (((drift_target - f_x_t) ** 2)))
+        drift = cls.proju(x_t, mul(drift_target, grad))
+
+        f_x_t = model_drift(x_t, t.squeeze(-1))
+        g_x_t = model_diff(x_t, t.squeeze(-1))
+        drift_loss = torch.mean(var_t * (((drift - f_x_t).abs() ** 2)))
+
         gamma_i = gamma.unsqueeze(-1) 
         gamma_j = gamma.unsqueeze(-2) 
         diff_target = (gamma_i - gamma_j)
         
-        diff_loss = torch.mean(var_t * ((diff_target - g_x_t) ** 2))
-
-        #account for phase
-        
-        torus_loss = torch.mean(var_t * ((torus_drift - f_torus_t) ** 2))
-        drift_loss = drift_loss + torus_loss
+        diff_loss = torch.mean(var_t * ((diff_target - g_x_t).abs() ** 2))
         return (drift_loss, diff_loss)
